@@ -345,6 +345,10 @@ async function roomApi(request: Request, env: Env, url: URL) {
     }
   } else if (action === "teacher-note" && isTeacher) {
     pushEvent(loaded.state, actor, "teacher-note", String(body.detail ?? ""));
+  } else if (action === "student-comment" && member) {
+    const detail = String(body.detail ?? "").trim().slice(0, 600);
+    if (!detail) return json({ error: "Bitte zuerst einen Kommentar eingeben." }, 400);
+    pushEvent(loaded.state, actor, "student-comment", detail);
   } else if (action === "final-museum") {
     loaded.state.finalMuseum = body.finalMuseum;
     pushEvent(loaded.state, actor, "museum", "Digitaler Museumsraum gespeichert");

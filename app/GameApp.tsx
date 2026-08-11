@@ -518,6 +518,10 @@ function reduceLocal(room: Room, action: string, payload: Record<string, unknown
     next.finalMuseum = payload.finalMuseum as Room["finalMuseum"];
     event("museum", "Museumsraum gespeichert");
   }
+  if (action === "student-comment") {
+    const detail = String(payload.detail || "").trim();
+    if (detail) event("student-comment", detail);
+  }
   return next;
 }
 
@@ -806,7 +810,7 @@ function GameShell({
   onExit(): void;
 }) {
   const mission = missions[room.missionIndex];
-  const [tab, setTab] = useState<"case" | "sources" | "map" | "timeline" | "evidence" | "verdict" | "final">("case");
+  const [tab, setTab] = useState<"case" | "sources" | "map" | "timeline" | "evidence" | "verdict" | "data" | "final">("case");
   const [role, setRole] = useState<Role>(room.viewer?.role || "source");
   const effectiveRole = room.mode === "desktop" || room.mode === "demo" || room.mode === "solo" ? role : room.viewer?.role || "source";
   useEffect(() => {
@@ -882,6 +886,7 @@ function GameShell({
         {tab === "timeline" && <TimelineView mission={mission} />}
         {tab === "evidence" && <EvidenceBoard mission={mission} room={room} />}
         {tab === "verdict" && <VerdictView mission={mission} room={room} onSave={(verdict, submit, theoryStatus) => onAction("verdict", { verdict, submit, theoryStatus })} />}
+        {tab === "data" && <DataRightsView room={room} onComment={(detail) => onAction("student-comment", { detail })} busy={busy} />}
         {tab === "final" && <Finale room={room} onSave={(finalMuseum) => onAction("final-museum", { finalMuseum })} />}
       </section>
       <nav className="utility-nav">
@@ -891,6 +896,7 @@ function GameShell({
         <button className={tab === "timeline" ? "active" : ""} onClick={() => setTab("timeline")}>↔<span>Zeit</span></button>
         <button className={tab === "evidence" ? "active" : ""} onClick={() => setTab("evidence")}>⌁<span>Belege <i>{room.evidence.length}</i></span></button>
         <button className={tab === "verdict" ? "active" : ""} onClick={() => setTab("verdict")}>✓<span>Urteil</span></button>
+        <button className={tab === "data" ? "active" : ""} onClick={() => setTab("data")}>◎<span>Meine Daten</span></button>
       </nav>
     </main>
   );
@@ -1361,6 +1367,37 @@ function EvidenceBoard({ mission, room }: { mission: Mission; room: Room }) {
   );
 }
 
+function DataRightsView({ room, onComment, busy }: { room: Room; onComment(detail: string): void; busy: boolean }) {
+  const [comment, setComment] = useState("");
+  const comments = room.events.filter((event) => event.type === "student-comment").reverse();
+  const viewerName = room.viewer?.name || "Teammitglied";
+  const ownEvidence = room.evidence.filter((item) => item.actor === viewerName);
+  const ownPins = room.mapPins.filter((item) => item.actor === viewerName);
+  const cloudStored = room.mode === "multi" || (room.mode === "solo" && room.code !== "SOLO40");
+  return (
+    <div className="data-rights-view">
+      <div className="section-title"><div><p className="eyebrow">TRANSPARENZ · MITSPRACHE</p><h1>Meine Daten & Kommentare</h1></div><span className={cloudStored ? "cloud-badge" : "local-badge"}>{cloudStored ? "CLOUD GESPEICHERT" : "NUR AUF DIESEM GERÄT"}</span></div>
+      <div className="data-explainer"><strong>Du kannst jederzeit sehen, was gespeichert ist.</strong><p>Im Lehrerbereich erscheinen ausschließlich der gemeinsame Arbeitsstand und die unten aufgeführten Beiträge. Dein Kommentar wird mit deinem Anzeigenamen und dem Zeitpunkt gespeichert und ist für dein Team sowie die Lehrperson sichtbar.</p></div>
+      <div className="data-summary">
+        <section><span>IDENTITÄT IM RAUM</span><b>{viewerName}</b><p>Raumcode {room.code} · {roleForTeam(room.viewer?.role || "source", room.teamSize)}</p></section>
+        <section><span>DEINE BEITRÄGE</span><b>{ownEvidence.length + ownPins.length}</b><p>{ownEvidence.length} Belege · {ownPins.length} Kartenmarkierungen</p></section>
+        <section><span>GEMEINSAMER ARBEITSSTAND</span><b>Akte {String(room.missionIndex + 1).padStart(2, "0")}</b><p>{room.completedMissions.length}/9 Akten abgeschlossen · Phase {phases[room.phase]}</p></section>
+      </div>
+      <div className="stored-data-grid">
+        <section><h2>Gespeicherte Belege</h2>{room.evidence.map((item) => <article key={item.id}><span>{item.actor} · {item.locator}</span><p>{item.note}</p></article>)}{room.evidence.length === 0 && <p className="empty">Noch keine Belege gespeichert.</p>}</section>
+        <section><h2>Kartenbezüge</h2>{room.mapPins.map((item) => <article key={item.id}><span>{item.actor} · {item.stance || "eingeordnet"}</span><p>{item.note}</p></article>)}{room.mapPins.length === 0 && <p className="empty">Noch keine Kartenbezüge gespeichert.</p>}</section>
+        <section><h2>Hypothese und Urteil</h2>{room.investigation ? <article><span>PRÜFHYPOTHESE · {room.investigation.status}</span><p>{room.investigation.hypothesis}</p></article> : <p className="empty">Noch keine Hypothese gespeichert.</p>}{room.verdict ? <article><span>URTEIL</span><p>{room.verdict}</p></article> : <p className="empty">Noch kein Urteil gespeichert.</p>}</section>
+      </div>
+      <section className="student-comments">
+        <div><p className="eyebrow">RÜCKFRAGE · KORREKTUR · ERGÄNZUNG</p><h2>Gespeicherten Stand kommentieren</h2><p>Schreibe konkret, welche Angabe du ergänzen, erklären oder berichtigen möchtest.</p></div>
+        <label>Dein Kommentar<textarea value={comment} maxLength={600} onChange={(event) => setComment(event.target.value)} placeholder="Zum Beispiel: Mein Beleg wird verkürzt dargestellt …" /><small>{comment.length}/600 Zeichen</small></label>
+        <button className="primary" disabled={busy || comment.trim().length < 10} onClick={() => { onComment(comment.trim()); setComment(""); }}>Kommentar speichern →</button>
+        <div className="comment-history"><h3>Bisherige Kommentare</h3>{comments.map((item) => <article key={item.id}><span>{item.actor} · {new Date(item.at).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" })}</span><p>{item.detail}</p></article>)}{comments.length === 0 && <p className="empty">Noch keine Kommentare vorhanden.</p>}</div>
+      </section>
+    </div>
+  );
+}
+
 function VerdictView({ mission, room, onSave }: { mission: Mission; room: Room; onSave(verdict: string, submit: boolean, theoryStatus: Investigation["status"]): void }) {
   const narrative = missionNarratives[mission.id];
   const [verdict, setVerdict] = useState(room.verdict);
@@ -1442,6 +1479,7 @@ function TeacherView({ room, onBack, onOpenGame, onAction }: { room: Room; onBac
         <section><h2>Prozessindikatoren</h2><div className="metrics"><div><span>{room.evidence.length}</span><b>Belege</b></div><div><span>{room.mapPins.length}</span><b>Kartenbezüge</b></div><div><span>{room.completedMissions.length}/9</span><b>Akten</b></div><div><span>{room.verdict.length}</span><b>Urteilszeichen</b></div></div><ScorePanel room={room} /></section>
         <section className="event-log"><h2>Aktivitätsverlauf</h2>{[...room.events].reverse().slice(0, 12).map((event) => <div key={event.id}><time>{new Date(event.at).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</time><p><b>{event.actor}</b>{event.detail}</p><span>{event.type}</span></div>)}</section>
         <section className="teacher-evidence"><h2>Letzte Belege</h2>{room.evidence.slice(-6).reverse().map((item) => <article key={item.id}><span>{item.category} · {item.resourceId.toUpperCase()}</span><p>{item.note}</p><small>{item.actor} · {item.locator}</small></article>)}{room.evidence.length === 0 && <p className="empty">Noch keine Belege eingereicht.</p>}</section>
+        <section className="teacher-comments"><h2>Kommentare der Schüler*innen</h2>{[...room.events].reverse().filter((event) => event.type === "student-comment").map((event) => <article key={event.id}><span>{event.actor} · {new Date(event.at).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" })}</span><p>{event.detail}</p></article>)}{!room.events.some((event) => event.type === "student-comment") && <p className="empty">Noch keine Kommentare eingereicht.</p>}</section>
       </div>
     </main>
   );

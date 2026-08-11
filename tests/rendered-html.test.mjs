@@ -287,3 +287,20 @@ test("schützt den Lehrerbereich serverseitig und zeigt Cloud-Spielstände", asy
   assert.match(gameUi, /Das Passwort wird nicht im Browser gespeichert/);
   assert.doesNotMatch(gameUi, /FiP/);
 });
+
+test("macht gespeicherte Schülerdaten einsehbar und kommentierbar", async () => {
+  const [gameUi, worker, styles] = await Promise.all([
+    readFile(new URL("../app/GameApp.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(gameUi, /Meine Daten & Kommentare/);
+  assert.match(gameUi, /Du kannst jederzeit sehen, was gespeichert ist/);
+  assert.match(gameUi, /Gespeicherten Stand kommentieren/);
+  assert.match(gameUi, /Kommentare der Schüler\*innen/);
+  assert.match(gameUi, /onAction\("student-comment"/);
+  assert.match(worker, /action === "student-comment" && member/);
+  assert.match(worker, /slice\(0, 600\)/);
+  assert.match(styles, /\.data-rights-view/);
+  assert.match(styles, /\.teacher-comments/);
+});
