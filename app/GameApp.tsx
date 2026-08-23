@@ -920,16 +920,28 @@ function CaseView({
   const narrative = missionNarratives[mission.id];
   const [hypothesis, setHypothesis] = useState(room.investigation?.hypothesis || "");
   const [manipulation, setManipulation] = useState(room.investigation?.manipulation || "");
+  const [backgroundAnimated, setBackgroundAnimated] = useState(false);
+  const backgroundVideo = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     setHypothesis(room.investigation?.hypothesis || "");
     setManipulation(room.investigation?.manipulation || "");
   }, [mission, room.investigation?.hypothesis, room.investigation?.manipulation]);
+  useEffect(() => setBackgroundAnimated(false), [mission.id]);
+  useEffect(() => {
+    const video = backgroundVideo.current;
+    if (!video) return;
+    if (backgroundAnimated) void video.play().catch(() => setBackgroundAnimated(false));
+    else video.pause();
+  }, [backgroundAnimated, mission.backgroundVideo]);
   const theoryReady = Boolean(hypothesis && manipulation);
   return (
     <div className="case-view">
       <div className="case-film-bg" aria-hidden="true">
-        <video key={mission.backgroundVideo} src={mission.backgroundVideo} autoPlay muted loop playsInline onError={(event) => { event.currentTarget.style.display = "none"; }} />
+        <video ref={backgroundVideo} key={mission.backgroundVideo} src={mission.backgroundVideo} muted loop playsInline preload="metadata" onLoadedData={(event) => event.currentTarget.pause()} onError={(event) => { event.currentTarget.style.display = "none"; }} />
       </div>
+      <button className={`background-motion-toggle ${backgroundAnimated ? "running" : ""}`} type="button" aria-pressed={backgroundAnimated} onClick={() => setBackgroundAnimated((current) => !current)}>
+        <span>{backgroundAnimated ? "Ⅱ" : "▶"}</span>{backgroundAnimated ? "Animation stoppen" : "Animation starten"}
+      </button>
       <div className="case-heading">
         <div><p className="eyebrow">{mission.number} · {mission.period}</p><h1>{mission.title}</h1><p>{mission.subtitle}</p></div>
         <div className="case-status">

@@ -171,6 +171,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .case-film-bg { position: absolute; inset: -58px; z-index: 0; overflow: hidden; opacity: .96; pointer-events: none; }
 .case-film-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, #0d0f1024 58%, #0d0f1066 100%); }
 .case-film-bg video { width: 100%; height: 100%; object-fit: cover; filter: blur(4px) saturate(.88) brightness(1.08); transform: scale(1.025); }
+.background-motion-toggle { position: sticky !important; top: 82px; z-index: 12 !important; float: right; margin: 0 0 12px 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #ffffff30; border-radius: 2px; background: #0a0d0dd9; backdrop-filter: blur(8px); padding: 9px 11px; color: #bbbdb9; font: 8px var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 5px 18px #0005; }
+.background-motion-toggle span { display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid #777b78; border-radius: 50%; color: #fff; font-size: 8px; }
+.background-motion-toggle:hover, .background-motion-toggle:focus-visible { border-color: var(--mission); color: #fff; }
+.background-motion-toggle.running span { border-color: #70bf80; color: #70bf80; }
 .case-heading { display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
 .case-heading h1 { margin: 0; font: 500 clamp(48px, 7vw, 92px)/.9 var(--serif); letter-spacing: -.04em; }
 .case-heading div > p:last-child { color: var(--muted); }
@@ -591,6 +595,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .utility-nav button { flex: 1; min-height: 60px; border-bottom: 0; border-right: 1px solid #252828; font-size: 15px; }
   .utility-nav button.active { box-shadow: inset 0 3px var(--mission); }
   .case-heading h1 { font-size: 53px; }
+  .background-motion-toggle { top: 70px; margin-right: 2px; }
   .classification { display: none; }
   .case-grid { grid-template-columns: 1fr; padding-top: 26px; }
   .damaged-document { min-height: 330px; padding: 28px; }

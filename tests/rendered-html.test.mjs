@@ -304,3 +304,18 @@ test("macht gespeicherte Schülerdaten einsehbar und kommentierbar", async () =>
   assert.match(styles, /\.data-rights-view/);
   assert.match(styles, /\.teacher-comments/);
 });
+
+test("hält den leserelevanten Filmhintergrund zunächst an und bietet eine Steuerung", async () => {
+  const [gameUi, styles] = await Promise.all([
+    readFile(new URL("../app/GameApp.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(gameUi, /Animation starten/);
+  assert.match(gameUi, /Animation stoppen/);
+  assert.match(gameUi, /aria-pressed=\{backgroundAnimated\}/);
+  assert.match(gameUi, /onLoadedData=\{\(event\) => event\.currentTarget\.pause\(\)\}/);
+  assert.match(gameUi, /video\.play\(\)/);
+  assert.match(gameUi, /video\.pause\(\)/);
+  assert.doesNotMatch(gameUi, /key=\{mission\.backgroundVideo\} src=\{mission\.backgroundVideo\} autoPlay/);
+  assert.match(styles, /\.background-motion-toggle/);
+});
